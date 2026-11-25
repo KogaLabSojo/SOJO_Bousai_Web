@@ -10,8 +10,8 @@ Unity 版（[KogaLabSojo/preparedness](https://github.com/KogaLabSojo/preparedne
 | 洪水・浸水 | 足首〜頭上まで水位が実寸で上がる。泥水シェーダーを GLSL で移植 | `water.unity` / `FloodExperienceController` / `WaterSurfaceShader` |
 | 路面の陥没・崩壊 | 長押しでひびが広がり、路面が陥没する（GLSL で変形） | `road.unity` / `CrackDamageController` |
 | 電柱の倒壊 | 電柱が電線に引かれて連鎖的に倒れる | `dentyu broken.unity` / `Pole2.fbx` / `PoleFallController` |
-| 防災倉庫スキャン | 「防」マークを MindAR で認識し、説明と収納品一覧を表示 | `ARscan/Warehouse.unity` / `Warehouse.prefab` |
-| 健軍交差点アート | 信号待ちを立体ARの尺にし、市電時刻と重ねる実験 | 高度化PICS（市電健軍終点）／市電健軍町 |
+| 防災設備AR図鑑 | 消火栓・防火水槽・防災倉庫の説明とAR立体。倉庫はマーカー読取も可 | `ARscan/*` / 各 prefab |
+| 健軍交差点アート | （pending・メニュー非表示）信号待ちを立体ARの尺にし、市電時刻と重ねる実験 | 高度化PICS（市電健軍終点）／市電健軍町 |
 
 ## 対応端末
 
@@ -40,13 +40,17 @@ Android WebXR では床だけでなく壁も検出し、リングの色で区別
 
 メニューの「この場所の浸水想定を調べる」で現在地を取得し、[ハザードマップポータルサイト](https://disaportal.gsi.go.jp/) の重ねるハザードマップ（洪水・高潮・津波の想定浸水深タイル、ズーム 17）から、その地点の色を凡例と照合して想定浸水深を求めます。洪水シナリオに「📍 この場所」ボタンが追加され、想定の最大値まで水位が上がります（5 m 以上は 5 m で表示）。位置情報は端末内でタイルの座標計算に使うだけで、外部に送信するのは地図タイルの取得のみです。
 
-### 防災倉庫スキャン（MindAR）
+### 防災設備AR図鑑
 
-メニューの「防災倉庫をスキャン」で、画像トラッキング（[MindAR.js](https://github.com/hiukim/mind-ar-js)）を開始します。マーカーは `public/targets/warehouse.mind`（Unity 版の「防」マーク相当）。認識すると説明パネルが出ます。床に置く災害体験とは別系統で、カメラ権限と HTTPS が必要です。
+メニューの「防災設備AR図鑑」から、Unity 版 ARscan の3設備（消火栓・防火水槽・防災倉庫）をまとめ読みできます。
 
-### 健軍交差点アート（高度化PICS × 市電）
+- **一覧 → 詳細**: 画面で説明・写真・豆知識（防火水槽はミニクイズ）
+- **ARで立体を見る**: 床に簡易立体を置いて観察（専用メッシュが無いためスタイライズド表現）
+- **倉庫**: 収納品チェックリストに加え、詳細から「マーカーをスキャン」（MindAR / `public/targets/warehouse.mind`）も可能
 
-メニューの「健軍交差点アート」で、市電健軍終点交差点を想定した実験モードを開きます。
+### 健軍交差点アート（高度化PICS × 市電）— pending
+
+実装は残しているが、メニューからは一旦非表示。再開時は `index.html` にカードを戻す。
 
 - **待ち時間の立体AR（トンネルラジオ）**: 赤信号の残り秒を作品の尺にし、眼前にトンネル状のリング彫刻と、健軍・市電・PICSについての短い断片パネルが流れる
 - **信号×市電の二重リング**: 歩行者信号の残りと、健軍町の次発までの時間を2つのリングで重ね、「この青で渡ると間に合うか」を詩的に示す
@@ -124,11 +128,14 @@ src/
   core/KengunArt.js        待ち時間トンネルラジオ／二重リング彫刻
   core/AudioFX.js          効果音（Web Audio で合成）
   content/warehouse.js     倉庫の説明・収納品一覧
+  content/equipment.js     防災設備図鑑（消火栓・防火水槽・倉庫）
   content/kengun.js        健軍交差点のメタ・地域断片テキスト
-  scenarios/*.js           各災害シナリオ
+  core/EquipmentZukan.js   図鑑一覧・詳細 UI
+  scenarios/*.js           各災害シナリオ・設備立体
   shaders/*.glsl           水面・路面のシェーダー
 public/
   targets/warehouse.mind   MindAR マーカー
+  textures/equipment/      図鑑用写真
   data/tram-kengunmachi.json  健軍町発車予定（GTFS抽出）
 tools/
   extract_tram_kengun.mjs  GTFSから健軍町JSONを生成

@@ -50,18 +50,11 @@
               <small>電柱が連鎖的に倒れる危険範囲を確認</small>
             </span>
           </button>
-          <button class="card" id="btn-warehouse">
-            <span class="card-icon">🏚️</span>
+          <button class="card" id="btn-zukan">
+            <span class="card-icon">📖</span>
             <span class="card-body">
-              <strong>防災倉庫をスキャン</strong>
-              <small>「防」マークをカメラで読み取り、収納品を確認</small>
-            </span>
-          </button>
-          <button class="card" id="btn-kengun">
-            <span class="card-icon">🚦</span>
-            <span class="card-body">
-              <strong>健軍交差点アート</strong>
-              <small>信号待ちをトンネルラジオの立体ARに</small>
+              <strong>防災設備AR図鑑</strong>
+              <small>消火栓・防火水槽・防災倉庫を調べて立体で見る</small>
             </span>
           </button>
         </div>
@@ -75,8 +68,6 @@
           <a href="https://github.com/8thwall/engine/blob/main/LICENSE" target="_blank" rel="noopener">license &amp; disclaimer of warranties</a>
           <br />
           画像トラッキング: <a href="https://github.com/hiukim/mind-ar-js" target="_blank" rel="noopener">MindAR.js</a>
-          <br />
-          健軍アート: 高度化PICS / 熊本市交通局 GTFS
         </p>
       </section>
 
@@ -104,9 +95,28 @@
         </div>
       </section>
 
+      <section id="zukan-hud" class="screen" hidden>
+        <div id="zukan-list">
+          <header class="menu-header">
+            <button id="btn-zukan-back" class="ghost">← メニュー</button>
+            <p class="eyebrow">EQUIPMENT</p>
+            <h1>防災設備AR図鑑</h1>
+            <p class="lead">身近な防災設備を読んで、ARで立体を見てみよう。</p>
+          </header>
+          <div class="cards zukan-cards"></div>
+        </div>
+        <div id="zukan-detail" hidden>
+          <header class="hud-top zukan-detail-head">
+            <button id="btn-zukan-detail-back" class="ghost">← 一覧</button>
+            <h2 id="zukan-detail-title"></h2>
+          </header>
+          <div id="zukan-detail-body" class="zukan-detail-body"></div>
+        </div>
+      </section>
+
       <section id="warehouse-hud" hidden>
         <header class="hud-top">
-          <button id="btn-warehouse-back" class="ghost">← メニュー</button>
+          <button id="btn-warehouse-back" class="ghost">← 図鑑</button>
           <h2>防災倉庫</h2>
         </header>
         <p id="warehouse-hint" class="warehouse-hint">防災倉庫の「防」マークにカメラを向けてください</p>

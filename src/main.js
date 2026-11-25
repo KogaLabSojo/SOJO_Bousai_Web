@@ -36,6 +36,7 @@ const el = {
   warehouseScan: $('#warehouse-scan'),
   warehousePanel: $('#warehouse-panel'),
   warehouseHint: $('#warehouse-hint'),
+  zukanHud: $('#zukan-hud'),
   kengunHud: $('#kengun-hud'),
 };
 
@@ -59,6 +60,8 @@ let exiting = false;
 let pendingPlaceSince = 0;
 let warehouseScan = null;
 let warehouseGuide = null;
+let equipmentZukan = null;
+let zukanReturnId = null;
 let kengunArt = null;
 let picsSource = null;
 let PicsSourceClass = null;
@@ -78,6 +81,7 @@ const ctx = {
     refresh: renderHud,
     setUnderwater: (on) => el.underwater.classList.toggle('on', on),
     toast,
+    returnToZukan: (id) => exitEquipmentAr(id),
   },
 };
 
@@ -109,15 +113,19 @@ const detectPromise = (async () => {
 document.querySelectorAll('[data-scenario]').forEach((btn) => {
   btn.addEventListener('click', () => startScenario(btn.dataset.scenario));
 });
-$('#btn-back').addEventListener('click', () => exitScenario());
+$('#btn-back').addEventListener('click', () => {
+  if (zukanReturnId) exitEquipmentAr(zukanReturnId);
+  else exitScenario();
+});
 $('#btn-hazard').addEventListener('click', () => checkHazard());
-$('#btn-warehouse').addEventListener('click', () => startWarehouse());
-$('#btn-warehouse-back').addEventListener('click', () => exitWarehouse());
+$('#btn-zukan').addEventListener('click', () => startZukan());
+$('#btn-warehouse-back').addEventListener('click', () => exitWarehouseToZukan());
 $('#btn-warehouse-close').addEventListener('click', () => warehouseScan?.closePanel());
-$('#btn-kengun').addEventListener('click', () => startKengun());
-$('#btn-kengun-back').addEventListener('click', () => exitKengun());
-$('#btn-kengun-demo').addEventListener('click', () => startKengunPics('demo'));
-$('#btn-kengun-ble').addEventListener('click', () => startKengunPics('ble'));
+// 健軍交差点アートは pending（メニュー非表示）。HUD が残っているときだけ配線する
+$('#btn-kengun')?.addEventListener('click', () => startKengun());
+$('#btn-kengun-back')?.addEventListener('click', () => exitKengun());
+$('#btn-kengun-demo')?.addEventListener('click', () => startKengunPics('demo'));
+$('#btn-kengun-ble')?.addEventListener('click', () => startKengunPics('ble'));
 
 async function startKengun() {
   if (busy) return;
@@ -260,10 +268,124 @@ async function exitKengun() {
   ctx.mode = null;
 }
 
-async function startWarehouse() {
+async function startZukan() {
+  audio.unlock();
+  el.menu.hidden = true;
+  el.hud.hidden = true;
+  el.warehouseHud.hidden = true;
+  if (!equipmentZukan) {
+    const { EquipmentZukan } = await import('./core/EquipmentZukan.js');
+    equipmentZukan = new EquipmentZukan({
+      root: el.zukanHud,
+      list: $('#zukan-list'),
+      detail: $('#zukan-detail'),
+      onBackMenu: () => exitZukan(),
+      onOpenAr: (id) => startEquipmentAr(id),
+      onOpenMarker: (id) => {
+        if (id === 'warehouse') startWarehouseFromZukan();
+      },
+    });
+  }
+  equipmentZukan.open();
+}
+
+function exitZukan() {
+  equipmentZukan?.close();
+  el.zukanHud.hidden = true;
+  el.menu.hidden = false;
+}
+
+async function startEquipmentAr(equipmentId) {
+  if (busy) return;
+  zukanReturnId = equipmentId;
+  equipmentZukan?.close();
+  el.zukanHud.hidden = true;
+
+  busy = true;
+  audio.unlock();
+  const { EquipmentScenario } = await import('./scenarios/EquipmentScenario.js');
+
+  try {
+    if (xrSupported) {
+      mode = 'xr';
+      await xr.start();
+    } else {
+      const granted = await FallbackController.requestOrientationPermission();
+      setLoading(true);
+      await detectPromise;
+      mode = 'fallback';
+      if (slamCandidate && granted) {
+        try {
+          await slam.start();
+          mode = 'slam';
+        } catch (err) {
+          console.error(err);
+          toast('6DoF AR を開始できませんでした。\n簡易モードで体験します。');
+        }
+      }
+      if (mode === 'fallback') {
+        if (!granted) toast('ジャイロが許可されませんでした。\nドラッグで見回せます。');
+        await fallback.start();
+        if (!fallback.hasCamera) toast('カメラを使用できません。\n3D表示のみで体験します。');
+      }
+    }
+  } catch (err) {
+    console.error(err);
+    if (mode === 'xr') {
+      mode = 'fallback';
+      await fallback.start();
+    }
+  }
+  ctx.mode = mode;
+  const source = cameraSource();
+  occlusion.setSource(source);
+  stage.env.setSource(source);
+
+  el.menu.hidden = true;
+  el.hud.hidden = false;
+  setLoading(true);
+  try {
+    scenario = new EquipmentScenario(ctx, equipmentId);
+    await scenario.load();
+    el.title.textContent = scenario.meta?.title || '防災設備';
+  } catch (err) {
+    console.error(err);
+    setLoading(false);
+    toast('読み込みに失敗しました');
+    busy = false;
+    await exitEquipmentAr(equipmentId);
+    return;
+  }
+  stage.anchor.add(scenario.root);
+  setLoading(false);
+
+  placed = false;
+  if (mode === 'fallback') {
+    pendingPlaceSince = performance.now();
+  } else {
+    xr.searching = true;
+    stage.anchor.visible = false;
+  }
+  renderHud();
+  busy = false;
+}
+
+async function exitEquipmentAr(equipmentId) {
+  const id = equipmentId || zukanReturnId;
+  zukanReturnId = null;
+  await exitScenario();
+  el.menu.hidden = true;
+  if (!equipmentZukan) await startZukan();
+  else equipmentZukan.open();
+  if (id) equipmentZukan.showDetail(id);
+}
+
+async function startWarehouseFromZukan() {
   if (busy) return;
   busy = true;
   audio.unlock();
+  equipmentZukan?.close();
+  el.zukanHud.hidden = true;
   el.menu.hidden = true;
   el.hud.hidden = true;
   el.warehouseHud.hidden = false;
@@ -293,7 +415,7 @@ async function startWarehouse() {
   } catch (err) {
     console.error(err);
     toast('カメラを開始できませんでした。\nHTTPS とカメラ権限を確認してください。');
-    await exitWarehouse();
+    await exitWarehouseToZukan();
     busy = false;
     return;
   } finally {
@@ -302,13 +424,17 @@ async function startWarehouse() {
   busy = false;
 }
 
-async function exitWarehouse() {
+async function exitWarehouseToZukan() {
   warehouseScan?.stop();
   document.body.classList.remove('warehouse-on');
   el.warehouseHud.hidden = true;
-  el.menu.hidden = false;
   mode = null;
   ctx.mode = null;
+  if (!equipmentZukan) await startZukan();
+  else {
+    equipmentZukan.open();
+    equipmentZukan.showDetail('warehouse');
+  }
 }
 
 // 配置の微調整（実際の壁や道路の向きに合わせる）
@@ -463,7 +589,9 @@ async function exitScenario() {
 }
 
 xr.onEnd = () => {
-  if (mode === 'xr') exitScenario();
+  if (mode !== 'xr') return;
+  if (zukanReturnId) exitEquipmentAr(zukanReturnId);
+  else exitScenario();
 };
 
 /** オクルージョンと IBL に使うカメラ映像 */
