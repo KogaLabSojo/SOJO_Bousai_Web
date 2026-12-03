@@ -114,7 +114,7 @@ export class EquipmentZukan {
       <div id="zukan-inventory" class="zukan-inventory" hidden></div>
       <div class="zukan-actions">
         <button type="button" class="primary" id="btn-zukan-ar">ARで立体を見る</button>
-        ${item.hasMarkerScan ? '<button type="button" class="ghost" id="btn-zukan-marker">マーカーをスキャン</button>' : ''}
+        ${item.hasMarkerScan ? '<button type="button" class="ghost" id="btn-zukan-marker">防災倉庫をスキャン</button>' : ''}
       </div>
     `;
 
