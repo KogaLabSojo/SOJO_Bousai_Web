@@ -109,7 +109,84 @@ blender -b --factory-startup -P tools/convert_assets.py
 
 出力先は `public/models/` と `public/textures/` です。
 
-## 構成
+## システム構成図
+
+```mermaid
+flowchart TB
+  subgraph client [Browser_Client]
+    UI[main.js_Menu_HUD]
+    Stage[Stage_three.js]
+    Env[EnvironmentLighting_IBL]
+    Occ[PeopleOcclusion_MediaPipe]
+    FX[Effects_AudioFX]
+  end
+
+  subgraph arModes [AR_Tracking]
+    XR[XRController_WebXR]
+    Slam[SlamController_8thWall]
+    Gyro[FallbackController_CameraGyro]
+  end
+
+  subgraph features [Experiences]
+    Scenarios[DisasterScenarios]
+    Zukan[EquipmentZukan]
+    Warehouse[WarehouseScan_MindAR]
+    Hazard[HazardMap]
+    Kengun[KengunArt_pending]
+  end
+
+  subgraph assets [Local_Assets]
+    Models[public_models_textures]
+    Mind[targets_warehouse.mind]
+    TramJSON[data_tram-kengunmachi.json]
+    EquipTex[textures_equipment]
+  end
+
+  subgraph external [External]
+    Pages[GitHub_Pages]
+    Eighth[jsDelivr_8thWall]
+    GSI[GSI_Hazard_Tiles]
+    BLE[Advanced_PICS_BLE]
+    GTFS[Kumamoto_GTFS]
+  end
+
+  Pages --> UI
+  UI --> arModes
+  arModes --> Stage
+  Stage --> Env
+  Stage --> Occ
+  Stage --> FX
+  UI --> features
+  Scenarios --> Models
+  Scenarios --> FX
+  Zukan --> EquipTex
+  Zukan --> Scenarios
+  Zukan --> Warehouse
+  Warehouse --> Mind
+  Hazard --> GSI
+  Kengun --> TramJSON
+  Kengun --> BLE
+  Slam --> Eighth
+  GTFS -.->|extract_tram_kengun.mjs| TramJSON
+  Unity[Unity_preparedness] -.->|convert_assets.py| Models
+```
+
+```mermaid
+flowchart LR
+  Start[Open_App] --> Detect{AR_capability}
+  Detect -->|WebXR| ModeXR[WebXR_6DoF]
+  Detect -->|iPhone_etc| ModeSlam[8thWall_SLAM]
+  Detect -->|fallback| ModeGyro[Camera_Gyro_3DoF]
+
+  ModeXR --> Place[HitTest_Place]
+  ModeSlam --> Place
+  ModeGyro --> AutoPlace[Place_in_front]
+
+  Place --> Run[Scenario_or_Zukan_AR]
+  AutoPlace --> Run
+```
+
+## 構成（ディレクトリ）
 
 ```
 src/
